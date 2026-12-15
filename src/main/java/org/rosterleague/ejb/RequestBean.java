@@ -510,6 +510,8 @@ public class RequestBean implements Request, Serializable {
         return leagueDetails;
     }
 
+
+
     @Override
     public void clearAllEntities() {
         em.createQuery("DELETE FROM Player").executeUpdate();
@@ -524,5 +526,28 @@ public class RequestBean implements Request, Serializable {
             detailsList.add(playerDetails);
         }
         return detailsList;
+    }
+
+    @Override
+    public void updatePlayerSalary(String playerId, double salary) {
+        logger.info("updatePlayerSalary");
+        try {
+            Player player = em.find(Player.class, playerId);
+            player.setSalary(salary);
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
+    }
+
+    @Override
+    public void updateTeamLeague(String teamId, String leagueId) {
+        logger.info("updateTeamLeague");
+        try {
+            Team team = em.find(Team.class, teamId);
+            League newLeague = em.find(League.class, leagueId);
+            team.setLeague(newLeague);
+        } catch (Exception ex) {
+            throw new EJBException(ex);
+        }
     }
 }

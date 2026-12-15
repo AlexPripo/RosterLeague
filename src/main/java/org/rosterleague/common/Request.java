@@ -57,6 +57,10 @@ public interface Request {
 
     List<TeamDetails> getTeamsOfLeague(String leagueId);
 
+    void updatePlayerSalary(String playerId, double salary);
+
+    void updateTeamLeague(String teamId, String leagueId);
+
     void removeLeague(String leagueId);
 
     void removePlayer(String playerId);

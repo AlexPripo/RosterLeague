@@ -1,15 +1,14 @@
 package org.rosterleague.servlet;
 
 import java.io.*;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import jakarta.inject.Inject;
 import jakarta.servlet.http.*;
 import jakarta.servlet.annotation.*;
-import org.rosterleague.common.LeagueDetails;
-import org.rosterleague.common.PlayerDetails;
-import org.rosterleague.common.Request;
-import org.rosterleague.common.TeamDetails;
+import org.rosterleague.common.*;
 
 @WebServlet(name = "mainServlet", value = "/")
 public class MainServlet extends HttpServlet {
@@ -28,6 +27,149 @@ public class MainServlet extends HttpServlet {
         getSomeInfo();
         getMoreInfo();
         removeInfo();
+
+        playChampionsLeague();
+        playUEFASuperCup();
+        PlayFIFAInternationalCup();
+    }
+
+    private void playChampionsLeague() {
+        printer.println("Playing Champions League... \n");
+
+        List<TeamDetailsWithPoints> resultingTeams = playLeague("L5");
+        resultingTeams.removeFirst();
+
+        printer.println("League standings: \n");
+        for(int i = 0; i < resultingTeams.size(); i++) {
+
+            TeamDetails team = resultingTeams.get(i).getTeam();
+
+            List<PlayerDetails> playersInTeam = ejbRequest.getPlayersOfTeam(
+                   team.getId()
+            );
+
+            for(PlayerDetails player : playersInTeam) {
+                printer.println(
+                                "\"Champions League\", place " +
+                                        (i+1) +
+                                ", \"" + team.getName() +
+                                ", player " + player.getName() +
+                                " - salary " + player.getSalary()
+                );
+            }
+
+        }
+
+        for(TeamDetailsWithPoints teamDetailsWithPoints : resultingTeams) {
+            ejbRequest.updateTeamLeague(teamDetailsWithPoints.getTeam().getId(), "L6");
+        }
+    }
+
+    private void PlayFIFAInternationalCup() {
+        List<TeamDetailsWithPoints> resultingTeams = playLeague("L7");
+
+        printer.println("League standings: \n");
+        for(int i = 0; i < resultingTeams.size(); i++) {
+
+            TeamDetails team = resultingTeams.get(i).getTeam();
+
+            List<PlayerDetails> playersInTeam = ejbRequest.getPlayersOfTeam(
+                    team.getId()
+            );
+
+            for(PlayerDetails player : playersInTeam) {
+                printer.println(
+                        "\"FIFA International Cup\", place " +
+                                (i+1) +
+                                ", \"" + team.getName() +
+                                ", player " + player.getName() +
+                                " - salary " + player.getSalary()
+                );
+            }
+
+        }
+    }
+
+    private void playUEFASuperCup() {
+        List<TeamDetailsWithPoints> resultingTeams = playLeague("L6");
+        resultingTeams.removeFirst();
+
+        printer.println("League standings: \n");
+        for(int i = 0; i < resultingTeams.size(); i++) {
+
+            TeamDetails team = resultingTeams.get(i).getTeam();
+
+            List<PlayerDetails> playersInTeam = ejbRequest.getPlayersOfTeam(
+                    team.getId()
+            );
+
+            for(PlayerDetails player : playersInTeam) {
+                printer.println(
+                        "\"UEFA Super Cup\", place " +
+                                (i+1) +
+                                ", \"" + team.getName() +
+                                ", player " + player.getName() +
+                                " - salary " + player.getSalary()
+                );
+            }
+
+        }
+
+        for(TeamDetailsWithPoints teamDetailsWithPoints : resultingTeams) {
+            ejbRequest.updateTeamLeague(teamDetailsWithPoints.getTeam().getId(), "L7");
+        }
+    }
+
+    private List<TeamDetailsWithPoints> playLeague(String leagueId) {
+        List<TeamDetails> teams = ejbRequest.getTeamsOfLeague(leagueId);
+        List<TeamDetailsWithPoints> teamDetailsWithPoints = new ArrayList<>();
+
+        for(TeamDetails team : teams) {
+            teamDetailsWithPoints.add(new TeamDetailsWithPoints(team, 0));
+        }
+
+        for(int i = 0; i < teams.size() - 1; i++) {
+            for(int j = i+1; j < teams.size(); j++) {
+
+                double team1_score = Math.floor(Math.random() * 10);
+                double team2_score = Math.floor(Math.random() * 10);
+
+                if(team1_score > team2_score) {
+                    teamDetailsWithPoints.get(i).winMatch();
+                }
+
+                if(team1_score < team2_score) {
+                    teamDetailsWithPoints.get(j).winMatch();
+                }
+
+                if(team1_score == team2_score) {
+                    teamDetailsWithPoints.get(i).drawMatch();
+                    teamDetailsWithPoints.get(j).drawMatch();
+                }
+            }
+        }
+
+        teamDetailsWithPoints.sort(new Comparator<TeamDetailsWithPoints>() { //sort by score
+            @Override
+            public int compare(TeamDetailsWithPoints o1, TeamDetailsWithPoints o2) {
+                return Integer.compare(o1.getPoints(), o2.getPoints());
+            }
+        });
+
+        for(int i = 1; i <= 3; i++) {
+            int indexOfTeam = teamDetailsWithPoints.size() - i;
+            if(indexOfTeam < 0) {
+                indexOfTeam = 0;
+            }
+            TeamDetails team = teamDetailsWithPoints.get(indexOfTeam).getTeam();
+
+            for(PlayerDetails player : ejbRequest.getPlayersOfTeam(team.getId())) {
+                double newSalary = player.getSalary() + (40000 - 10000 * i);
+                ejbRequest.updatePlayerSalary(player.getId(), newSalary);
+            };
+        }
+
+        return teamDetailsWithPoints;
     }
 
     private void insertInfo() {
@@ -37,6 +179,10 @@ public class MainServlet extends HttpServlet {
             ejbRequest.createLeague(new LeagueDetails("L2", "Valley", "Basketball"));
             ejbRequest.createLeague(new LeagueDetails("L3", "Foothills", "Soccer"));
             ejbRequest.createLeague(new LeagueDetails("L4", "Alpine", "Snowboarding"));
+
+            ejbRequest.createLeague(new LeagueDetails("L5", "Champions League", "Soccer"));
+            ejbRequest.createLeague(new LeagueDetails("L6", "UEFA Super Cup", "Soccer"));
+            ejbRequest.createLeague(new LeagueDetails("L7", "FIFA International Cup", "Soccer"));
 
             // Teams
             ejbRequest.createTeamInLeague(new TeamDetails("T1", "Honey Bees", "Visalia"), "L1");
@@ -52,6 +198,12 @@ public class MainServlet extends HttpServlet {
 
             ejbRequest.createTeamInLeague(new TeamDetails("T9", "Penguins", "Incline Village"), "L4");
             ejbRequest.createTeamInLeague(new TeamDetails("T10", "Land Otters", "Tahoe City"), "L4");
+
+            ejbRequest.createTeamInLeague(new TeamDetails("T11", "Real Madrid", "Madrid"), "L5");
+            ejbRequest.createTeamInLeague(new TeamDetails("T12", "Barcelona", "Barcelona"), "L5");
+            ejbRequest.createTeamInLeague(new TeamDetails("T13", "Manchester United", "Manchester"), "L5");
+            ejbRequest.createTeamInLeague(new TeamDetails("T14", "Bayern Munchen", "Munich"), "L5");
+            ejbRequest.createTeamInLeague(new TeamDetails("T15", "Juventus", "Turin"), "L5");
 
             // Players, Team T1
             ejbRequest.createPlayer("P1", "Phil Jones", "goalkeeper", 100.00);
@@ -164,6 +316,26 @@ public class MainServlet extends HttpServlet {
             ejbRequest.addPlayer("P21", "T6");
             ejbRequest.addPlayer("P9", "T6");
             ejbRequest.addPlayer("P7", "T5");
+
+            for(int i = 1; i <= 5; i++) {
+                String[] playerPositions = {"goalkeeper", "defender","midfielder", "forward", "defender"};
+                TeamDetails team = ejbRequest.getTeam("T" + (10 + i));
+
+                for(int j = 1; j <= 5; j++) {
+
+                    ejbRequest.createPlayer(
+                            "P" + (34 + (i-1)*5 + j),
+                            "P" + ((i-1)*5 + j),
+                            playerPositions[j-1],
+                            Math.floor(Math.random() * 9000 + 1000)
+                    );
+
+                    ejbRequest.addPlayer(
+                            "P" + (34 + (i-1)*5 + j),
+                            "T" + (10 + i)
+                    );
+                }
+            }
 
         } catch (Exception ex) {
             printer.println("Caught an exception: " + ex.getClass() + " : " + ex.getMessage());

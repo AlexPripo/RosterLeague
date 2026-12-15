@@ -14,9 +14,6 @@ ext {
     junitVersion = '5.10.2'
 }
 
-sourceCompatibility = '21'
-targetCompatibility = '21'
-
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
@@ -30,7 +27,7 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 dependencies {
-    compileOnly('jakarta.platform:jakarta.jakartaee-api:10.0.0')
+    compileOnly('jakarta.platform:jakarta.jakartaee-api:11.0.0')
     annotationProcessor('org.eclipse.persistence:org.eclipse.persistence.jpa.modelgen.processor:4.0.7')
 
     // another example of JPA annotation processor
