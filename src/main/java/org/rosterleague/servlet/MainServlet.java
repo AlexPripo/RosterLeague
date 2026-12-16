@@ -37,38 +37,17 @@ public class MainServlet extends HttpServlet {
         printer.println("Playing Champions League... \n");
 
         List<TeamDetailsWithPoints> resultingTeams = playLeague("L5");
+        printLeagueStandings(resultingTeams, "Champions League");
         resultingTeams.removeFirst();
-
-        printer.println("League standings: \n");
-        for(int i = 0; i < resultingTeams.size(); i++) {
-
-            TeamDetails team = resultingTeams.get(i).getTeam();
-
-            List<PlayerDetails> playersInTeam = ejbRequest.getPlayersOfTeam(
-                   team.getId()
-            );
-
-            for(PlayerDetails player : playersInTeam) {
-                printer.println(
-                                "\"Champions League\", place " +
-                                        (i+1) +
-                                ", \"" + team.getName() +
-                                ", player " + player.getName() +
-                                " - salary " + player.getSalary()
-                );
-            }
-
-        }
 
         for(TeamDetailsWithPoints teamDetailsWithPoints : resultingTeams) {
             ejbRequest.updateTeamLeague(teamDetailsWithPoints.getTeam().getId(), "L6");
         }
     }
 
-    private void PlayFIFAInternationalCup() {
-        List<TeamDetailsWithPoints> resultingTeams = playLeague("L7");
-
+    private void printLeagueStandings(List<TeamDetailsWithPoints> resultingTeams, String leagueName) {
         printer.println("League standings: \n");
+        resultingTeams = resultingTeams.reversed();
         for(int i = 0; i < resultingTeams.size(); i++) {
 
             TeamDetails team = resultingTeams.get(i).getTeam();
@@ -79,41 +58,32 @@ public class MainServlet extends HttpServlet {
 
             for(PlayerDetails player : playersInTeam) {
                 printer.println(
-                        "\"FIFA International Cup\", place " +
+                                "\"" + leagueName + "\", place " +
                                 (i+1) +
                                 ", \"" + team.getName() +
-                                ", player " + player.getName() +
+                                "\", player " + player.getName() +
                                 " - salary " + player.getSalary()
                 );
             }
+            printer.println();
 
         }
     }
 
+    private void PlayFIFAInternationalCup() {
+        printer.println("Playing FIFA International Cup... \n");
+
+        List<TeamDetailsWithPoints> resultingTeams = playLeague("L7");
+
+        printLeagueStandings(resultingTeams, "FIFA International Cup");
+    }
+
     private void playUEFASuperCup() {
+        printer.println("Playing UEFA Super Cup... \n");
+
         List<TeamDetailsWithPoints> resultingTeams = playLeague("L6");
+        printLeagueStandings(resultingTeams, "UEFA Super Cup");
         resultingTeams.removeFirst();
-
-        printer.println("League standings: \n");
-        for(int i = 0; i < resultingTeams.size(); i++) {
-
-            TeamDetails team = resultingTeams.get(i).getTeam();
-
-            List<PlayerDetails> playersInTeam = ejbRequest.getPlayersOfTeam(
-                    team.getId()
-            );
-
-            for(PlayerDetails player : playersInTeam) {
-                printer.println(
-                        "\"UEFA Super Cup\", place " +
-                                (i+1) +
-                                ", \"" + team.getName() +
-                                ", player " + player.getName() +
-                                " - salary " + player.getSalary()
-                );
-            }
-
-        }
 
         for(TeamDetailsWithPoints teamDetailsWithPoints : resultingTeams) {
             ejbRequest.updateTeamLeague(teamDetailsWithPoints.getTeam().getId(), "L7");
@@ -122,10 +92,10 @@ public class MainServlet extends HttpServlet {
 
     private List<TeamDetailsWithPoints> playLeague(String leagueId) {
         List<TeamDetails> teams = ejbRequest.getTeamsOfLeague(leagueId);
-        List<TeamDetailsWithPoints> teamDetailsWithPoints = new ArrayList<>();
+        List<TeamDetailsWithPoints> teamsDetailsWithPoints = new ArrayList<>();
 
         for(TeamDetails team : teams) {
-            teamDetailsWithPoints.add(new TeamDetailsWithPoints(team, 0));
+            teamsDetailsWithPoints.add(new TeamDetailsWithPoints(team, 0));
         }
 
         for(int i = 0; i < teams.size() - 1; i++) {
@@ -134,22 +104,41 @@ public class MainServlet extends HttpServlet {
                 double team1_score = Math.floor(Math.random() * 10);
                 double team2_score = Math.floor(Math.random() * 10);
 
+                TeamDetailsWithPoints team1 = teamsDetailsWithPoints.get(i);
+                TeamDetailsWithPoints team2 = teamsDetailsWithPoints.get(j);
+
+                String matchDetails =
+                        "\"" +
+                        team1.getTeam().getName() +
+                        "\":" +
+                        team1.getPoints() +
+                        " - \"" +
+                        team2.getTeam().getName() +
+                        "\":" +
+                        team2.getPoints()
+                        + " - match: "
+                        + (int)team1_score + " to " + (int)team2_score;
+
+                printer.println(matchDetails);
+
                 if(team1_score > team2_score) {
-                    teamDetailsWithPoints.get(i).winMatch();
+                    teamsDetailsWithPoints.get(i).winMatch();
                 }
 
                 if(team1_score < team2_score) {
-                    teamDetailsWithPoints.get(j).winMatch();
+                    teamsDetailsWithPoints.get(j).winMatch();
                 }
 
                 if(team1_score == team2_score) {
-                    teamDetailsWithPoints.get(i).drawMatch();
-                    teamDetailsWithPoints.get(j).drawMatch();
+                    teamsDetailsWithPoints.get(i).drawMatch();
+                    teamsDetailsWithPoints.get(j).drawMatch();
                 }
             }
         }
 
-        teamDetailsWithPoints.sort(new Comparator<TeamDetailsWithPoints>() { //sort by score
+        printer.println();
+
+        teamsDetailsWithPoints.sort(new Comparator<TeamDetailsWithPoints>() { //sort by score
             @Override
             public int compare(TeamDetailsWithPoints o1, TeamDetailsWithPoints o2) {
                 return Integer.compare(o1.getPoints(), o2.getPoints());
@@ -157,11 +146,11 @@ public class MainServlet extends HttpServlet {
         });
 
         for(int i = 1; i <= 3; i++) {
-            int indexOfTeam = teamDetailsWithPoints.size() - i;
+            int indexOfTeam = teamsDetailsWithPoints.size() - i;
             if(indexOfTeam < 0) {
                 indexOfTeam = 0;
             }
-            TeamDetails team = teamDetailsWithPoints.get(indexOfTeam).getTeam();
+            TeamDetails team = teamsDetailsWithPoints.get(indexOfTeam).getTeam();
 
             for(PlayerDetails player : ejbRequest.getPlayersOfTeam(team.getId())) {
                 double newSalary = player.getSalary() + (40000 - 10000 * i);
@@ -169,7 +158,7 @@ public class MainServlet extends HttpServlet {
             };
         }
 
-        return teamDetailsWithPoints;
+        return teamsDetailsWithPoints;
     }
 
     private void insertInfo() {

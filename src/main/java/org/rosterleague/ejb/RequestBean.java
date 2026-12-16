@@ -544,8 +544,16 @@ public class RequestBean implements Request, Serializable {
         logger.info("updateTeamLeague");
         try {
             Team team = em.find(Team.class, teamId);
+
+            League oldLeague = em.find(League.class, team.getLeague().getId());
             League newLeague = em.find(League.class, leagueId);
-            team.setLeague(newLeague);
+
+            if(oldLeague != newLeague) {
+                oldLeague.dropTeam(team);
+                team.setLeague(newLeague);
+                newLeague.addTeam(team);
+            }
+
         } catch (Exception ex) {
             throw new EJBException(ex);
         }
